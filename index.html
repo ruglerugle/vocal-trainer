@@ -611,7 +611,7 @@ body:not([data-mode="song"]) #score svg { max-height: 28vh; max-height: 28dvh; m
   </div>
 </section>
 
-<footer>マイクは Chrome・Edge・Safari で使えます。ヘッドホンを使うと、お手本の音を声と取り違えません。声はこの端末の中だけで解析し、録音もせず、どこにも送りません。<br><a href="https://habatakijuku.com/">羽ばたき塾</a>・<a href="https://guitar-trainer.habatakijuku.com/">ギタートレーナー</a>・<a href="https://piano-trainer.habatakijuku.com/">読譜トレーナー</a>・<a href="https://drum-trainer.habatakijuku.com/">ドラムトレーナー</a>・<a href="https://bass-trainer.habatakijuku.com/">ベーストレーナー</a></footer>
+<footer>マイクは Chrome・Edge・Safari で使えます。ヘッドホンを使うと、お手本の音を声と取り違えません。声はこの端末の中だけで解析し、録音もせず、どこにも送りません。<br><a href="https://habatakijuku.com/">羽ばたき塾</a>・<a href="https://guitar-trainer.habatakijuku.com/">ギタートレーナー</a>・<a href="https://piano-trainer.habatakijuku.com/">読譜トレーナー</a>・<a href="https://drum-trainer.habatakijuku.com/">ドラムトレーナー</a>・<a href="https://bass-trainer.habatakijuku.com/">ベーストレーナー</a><br>お手本のピアノ：<a href="https://github.com/sfzinstruments/SalamanderGrandPiano">Salamander Grand Piano V3</a>（Alexander Holm, <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>）の録音を、高さと長さを変えて使っています</footer>
 
 <!-- 設定 -->
 <dialog id="settingsDlg" class="sheet-dlg" aria-labelledby="settingsTitle">
@@ -1107,9 +1107,10 @@ const ensureAudio = () => {
     master = actx.createGain();
     master.gain.value = S().vol;
     master.connect(actx.destination);
-    // 「あー」に近い、倍音を少し持った音
+    // ピアノの録音が読み込めないときの合成音：「あー」に近い、倍音を少し持った音
     const imag = new Float32Array([0, 1, 0.5, 0.32, 0.16, 0.1, 0.05, 0.03]);
     voiceWave = actx.createPeriodicWave(new Float32Array(imag.length), imag);
+    decodePiano();
   }
   if (actx.state === 'suspended') actx.resume().catch((e) => console.warn('音を出せません', e));
   return actx;
@@ -1121,9 +1122,46 @@ const muteFor = (ctxEnd) => {
   muteUntil = Math.max(muteUntil, end);
   return end;
 };
+// ---- お手本のピアノ：Salamander Grand Piano V3（Alexander Holm、CC BY 3.0）のグランドピアノの録音 ----
+// 短3度おきの録音（sounds/piano/<midi>.mp3）を、近い音から高さをずらして鳴らす。読み込めない音だけ下の合成音で鳴らす
+const PIANO_NOTES = Array.from({ length: 19 }, (_, i) => 33 + i * 3);
+const PIANO_GAIN = 1.0;
+const PIANO_RELEASE = 0.12; // 秒。音の長さが来たら、この時間で消す
+// ファイルの取得はページを開いたときに始めておき、AudioContext ができたら音に変える
+const pianoBytes = PIANO_NOTES.map((m) => fetch(`sounds/piano/${m}.mp3`).then((res) => {
+  if (!res.ok) throw new Error(`sounds/piano/${m}.mp3: HTTP ${res.status}`);
+  return res.arrayBuffer();
+}));
+const pianoBufs = {};
+const decodePiano = () => Promise.allSettled(PIANO_NOTES.map(async (m, i) => {
+  pianoBufs[m] = await actx.decodeAudioData(await pianoBytes[i]);
+})).then((rs) => {
+  const failed = rs.filter((r) => r.status === 'rejected');
+  if (failed.length) console.warn(`ピアノの音を ${failed.length} 個読み込めませんでした。その高さは合成音で鳴らします`, failed.map((r) => r.reason));
+});
+// 録音の中でいちばん近い音（1.5半音以内）。なければ null
+const pianoFor = (midi) => {
+  const root = PIANO_NOTES.reduce((a, b) => (Math.abs(b - midi) < Math.abs(a - midi) ? b : a));
+  return Math.abs(root - midi) <= 1.5 && pianoBufs[root] ? { root, buf: pianoBufs[root] } : null;
+};
 // dest: つなぐ先（お手本は止められるように、お手本だけの GainNode を通す）
 const tone = (midi, when, dur, gain = 0.45, dest = master) => {
   ensureAudio();
+  const p = pianoFor(midi);
+  if (p) {
+    const src = actx.createBufferSource();
+    const g = actx.createGain();
+    src.buffer = p.buf;
+    src.playbackRate.value = 2 ** ((midi - p.root) / 12);
+    const level = PIANO_GAIN * gain / 0.45;
+    g.gain.setValueAtTime(level, when);
+    g.gain.setValueAtTime(level, when + dur);
+    g.gain.linearRampToValueAtTime(0, when + dur + PIANO_RELEASE);
+    src.connect(g).connect(dest);
+    src.start(when);
+    src.stop(when + dur + PIANO_RELEASE + 0.02);
+    return;
+  }
   const o = actx.createOscillator();
   o.setPeriodicWave(voiceWave);
   o.frequency.value = midiToHz(midi);
@@ -1143,17 +1181,23 @@ const playSeq = (midis, dur = 0.9, gap = 0.08) => {
   midis.forEach((m, i) => tone(m, t0 + i * (dur + gap), dur));
   return muteFor(t0 + midis.length * (dur + gap));
 };
+// メトロノーム：耳に刺さらないよう、三角波を高音を削って短く鳴らす「コッ」という音
 const click = (when, accent) => {
   ensureAudio();
   const o = actx.createOscillator();
+  const f = actx.createBiquadFilter();
   const g = actx.createGain();
-  o.type = 'square';
-  o.frequency.value = accent ? 1600 : 1100;
-  g.gain.setValueAtTime(accent ? 0.22 : 0.13, when);
-  g.gain.exponentialRampToValueAtTime(0.0001, when + 0.04);
-  o.connect(g).connect(master);
+  o.type = 'triangle';
+  o.frequency.setValueAtTime(accent ? 1250 : 900, when);
+  o.frequency.exponentialRampToValueAtTime(accent ? 900 : 650, when + 0.03);
+  f.type = 'lowpass';
+  f.frequency.value = 2500;
+  g.gain.setValueAtTime(0.0001, when);
+  g.gain.exponentialRampToValueAtTime(accent ? 0.45 : 0.28, when + 0.002);
+  g.gain.exponentialRampToValueAtTime(0.0001, when + 0.06);
+  o.connect(f).connect(g).connect(master);
   o.start(when);
-  o.stop(when + 0.05);
+  o.stop(when + 0.07);
 };
 const fanfare = () => {
   ensureAudio();

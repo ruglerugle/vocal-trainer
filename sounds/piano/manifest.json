@@ -1,0 +1,161 @@
+{
+  "source": "Salamander Grand Piano V3 (Alexander Holm)",
+  "sourceRevision": "3382bf9496bba2486f5ab0de55a264d1dfc38404",
+  "license": "CC-BY-3.0",
+  "layer": 8,
+  "sampleRate": 44100,
+  "files": [
+    {
+      "midi": 33,
+      "sourceFile": "A1v8.flac",
+      "sourceSha256": "357b13d2e918e6146c3ead9d016a867bb49133b370e58dcb0bc1f41a56023abf",
+      "file": "33.mp3",
+      "bytes": 60649,
+      "sha256": "a6f492d1818f94501b5a75cc49909b108a5f7a493dc98a36375fc4eb020655f5"
+    },
+    {
+      "midi": 36,
+      "sourceFile": "C2v8.flac",
+      "sourceSha256": "2fae21e19a214aeecd527a2235b106f66030df6ff51cfa789a5b4c6feb3d7357",
+      "file": "36.mp3",
+      "bytes": 60649,
+      "sha256": "e09b6a17b9918cd8ee95e6b3ee1d08907f733f49bf48ee8564974129ec92259c"
+    },
+    {
+      "midi": 39,
+      "sourceFile": "D#2v8.flac",
+      "sourceSha256": "662b21ad6ee7634777fe8b5952c70db1795a23bfc8557ecb35844ce8d12eba70",
+      "file": "39.mp3",
+      "bytes": 60649,
+      "sha256": "0a667056e546bd08ac2a1613d4ce1216dc59a900111b0419b12c1c505fa5692d"
+    },
+    {
+      "midi": 42,
+      "sourceFile": "F#2v8.flac",
+      "sourceSha256": "05c649a7114f0845ee09716831242af9726b2429dad92eb170fc84e92f92a8e1",
+      "file": "42.mp3",
+      "bytes": 60649,
+      "sha256": "88be58ea66d0c3fc4fc5cbb1d7c377561865d4b1856cd760ca12e3737c6cd628"
+    },
+    {
+      "midi": 45,
+      "sourceFile": "A2v8.flac",
+      "sourceSha256": "31dcdb3c1dea91943c4cccbb9f804dde2953ae1f16cb3990fe7def7acf60f944",
+      "file": "45.mp3",
+      "bytes": 60649,
+      "sha256": "9cb2307eff53703c18bba361be612385bcff6a1042b3f4d244638e495c2aa125"
+    },
+    {
+      "midi": 48,
+      "sourceFile": "C3v8.flac",
+      "sourceSha256": "b9200830cdef54fe0eb92db928dea161cd26d1faf31c7a08a4f51c97549e05bf",
+      "file": "48.mp3",
+      "bytes": 50723,
+      "sha256": "ba8a0c641be68d2138b051822285d737f05aa1de09e84d21677e1e92678fdcfd"
+    },
+    {
+      "midi": 51,
+      "sourceFile": "D#3v8.flac",
+      "sourceSha256": "900ad0d774e6cefd44c1081b66d50556b3121bf1d3f255c5329a9117447b9cff",
+      "file": "51.mp3",
+      "bytes": 50723,
+      "sha256": "394245f733c9d484e00e0dde188d327b9e0a101ca8f14543d8302dbf1ea7d6e4"
+    },
+    {
+      "midi": 54,
+      "sourceFile": "F#3v8.flac",
+      "sourceSha256": "116a760f8552491d361cae27ac06f4e46d226f9a50e5ea58f6c385fac7efca68",
+      "file": "54.mp3",
+      "bytes": 50723,
+      "sha256": "d671bc81e75fbe50bef7488d4a1b95d80179e6143eaf6234f655a95633ec515a"
+    },
+    {
+      "midi": 57,
+      "sourceFile": "A3v8.flac",
+      "sourceSha256": "b02ed7c37d6b902552274c92d66911751ee52aac20b28618387e1388b1653ed4",
+      "file": "57.mp3",
+      "bytes": 50723,
+      "sha256": "e4513b95c322aec056a892f0ece2f4df424960b3bf1a59303a7ad86f4e39c8b5"
+    },
+    {
+      "midi": 60,
+      "sourceFile": "C4v8.flac",
+      "sourceSha256": "36fb0535a1f21fe1dfc367c361dedda73710144e8c4940b40e97e6e5f8a3c694",
+      "file": "60.mp3",
+      "bytes": 50723,
+      "sha256": "55557798d40c0bd08387f98b0d129f6dccbc91d403c7423e632677f62787526e"
+    },
+    {
+      "midi": 63,
+      "sourceFile": "D#4v8.flac",
+      "sourceSha256": "295179461449c598c44ad712977d47b41c0c25d9c782d349094e748dc06c0dfa",
+      "file": "63.mp3",
+      "bytes": 50723,
+      "sha256": "1ad9e1a241cc64787b94744d6d45573a77ef062a746ad6f223e25de4b7b1e083"
+    },
+    {
+      "midi": 66,
+      "sourceFile": "F#4v8.flac",
+      "sourceSha256": "be2dc339e8cec5f2f1da4ff583672dbc518bf5319547a08901b094617ac6998e",
+      "file": "66.mp3",
+      "bytes": 50723,
+      "sha256": "9f6adb19848897f35a581907b2b84d1aaf721b9e9b39c57f52d1a69e6c887695"
+    },
+    {
+      "midi": 69,
+      "sourceFile": "A4v8.flac",
+      "sourceSha256": "59529694455698d7fd212cde8eec4029eaae8e5e6d454bb48bf36428eaa8009b",
+      "file": "69.mp3",
+      "bytes": 50723,
+      "sha256": "cec6b9cf67dccbceee2851669fe6a86fc60629fdebc36fd93fbd3b7b94f6e004"
+    },
+    {
+      "midi": 72,
+      "sourceFile": "C5v8.flac",
+      "sourceSha256": "f663242a552aad54113f186a6dd90c907c81d1f6374887a23179814544f78d79",
+      "file": "72.mp3",
+      "bytes": 35572,
+      "sha256": "71ad62adad8951e7e61dff0c619ecd6816cf183ff9260b90c4e2e5dc60419eb2"
+    },
+    {
+      "midi": 75,
+      "sourceFile": "D#5v8.flac",
+      "sourceSha256": "f841ad0506994313f4202fbe3f07d917e60eeb10fb3461df3eae4fb9cd58432a",
+      "file": "75.mp3",
+      "bytes": 35572,
+      "sha256": "350d783b2d0433209c60e627f3ad75ee26c940383f41eeaa9de5689d2224eac3"
+    },
+    {
+      "midi": 78,
+      "sourceFile": "F#5v8.flac",
+      "sourceSha256": "7757ef988e874313432a3b4ed586f0407fd4a9933b7ccc613b8ff96a2f83bc87",
+      "file": "78.mp3",
+      "bytes": 35572,
+      "sha256": "8f48838a2855aec01ae8c7c7a67941709dd6de047492eb55b2d189eacd89a943"
+    },
+    {
+      "midi": 81,
+      "sourceFile": "A5v8.flac",
+      "sourceSha256": "c71f80ecee2dfc37519769ab97e2e92732bfce9314f6562ba884a737cfa018a9",
+      "file": "81.mp3",
+      "bytes": 35572,
+      "sha256": "f41a0af7154c81dcb4dde1d5166fbc098a9e2de84fb19093f9d348581c6bf56b"
+    },
+    {
+      "midi": 84,
+      "sourceFile": "C6v8.flac",
+      "sourceSha256": "e5d5db275007d4b0e35ce94b00e0b53f6c659707517ee1326bd77eeba119693b",
+      "file": "84.mp3",
+      "bytes": 35572,
+      "sha256": "d5752b7958f00311890774cf224ffe7ee8a71f6b85466c5c9dd8ebefc70eaf28"
+    },
+    {
+      "midi": 87,
+      "sourceFile": "D#6v8.flac",
+      "sourceSha256": "ef9d6d285795ea2ed51c0d0261d7d4997d1041dadc53939363a080edc5dcdc4e",
+      "file": "87.mp3",
+      "bytes": 35572,
+      "sha256": "5b3c39e5648226c07cff0841352e245f92ac1da756201a09f242569cae9f5daf"
+    }
+  ]
+}
