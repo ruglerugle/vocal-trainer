@@ -1125,7 +1125,7 @@ const muteFor = (ctxEnd) => {
 // ---- お手本のピアノ：Salamander Grand Piano V3（Alexander Holm、CC BY 3.0）のグランドピアノの録音 ----
 // 短3度おきの録音（sounds/piano/<midi>.mp3）を、近い音から高さをずらして鳴らす。読み込めない音だけ下の合成音で鳴らす
 const PIANO_NOTES = Array.from({ length: 19 }, (_, i) => 33 + i * 3);
-const PIANO_GAIN = 1.0;
+const PIANO_GAIN = 3.5; // 録音は合成音より約14dB小さい。山がはみ出さない範囲で大きくする
 const PIANO_RELEASE = 0.12; // 秒。音の長さが来たら、この時間で消す
 // ファイルの取得はページを開いたときに始めておき、AudioContext ができたら音に変える
 const pianoBytes = PIANO_NOTES.map((m) => fetch(`sounds/piano/${m}.mp3`).then((res) => {
