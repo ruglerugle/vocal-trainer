@@ -441,7 +441,7 @@ dialog.sheet-dlg[open] { animation: sheetIn .28s ease-out; }
 .toast { position: fixed; left: 50%; bottom: 90px; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 10px 20px; border-radius: 999px; z-index: 60; font-weight: 700; box-shadow: 0 8px 24px rgba(0, 0, 0, .25); animation: toastIn 3.2s both; white-space: nowrap; }
 @keyframes toastIn { 0% { opacity: 0; transform: translate(-50%, 20px); } 10%, 85% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; transform: translate(-50%, 10px); } }
 body[data-mode="song"] .sheet { max-width: 900px; justify-items: start; }
-body[data-mode="song"] #score { justify-items: start; }
+body[data-mode="song"] #score { justify-items: start; position: relative; }
 body[data-mode="song"] #score svg { max-width: none; }
 .lap-line { min-height: 1.3em; text-align: center; font-size: .86rem; color: var(--gold); letter-spacing: .04em; }
 #practiceBar { margin-top: 4px; }
@@ -880,7 +880,9 @@ body:not([data-mode="song"]) #score svg { max-height: 28vh; max-height: 28dvh; m
 <script src="billing.js?v=9"></script>
 <script src="studio.js?v=1"></script>
 <script src="mixer.js?v=5"></script>
-<script src="demo.js?v=1"></script>
+<script src="demo.js?v=2"></script>
+<script src="flow.js?v=4"></script>
+<script src="follow.js?v=1"></script>
 <script>
 'use strict';
 const VF = Vex.Flow;
@@ -1514,6 +1516,18 @@ const renderNotes = (notes, { dur = 'w', status = [], cur = -1 } = {}) => {
 // 長調の名前と調号の数（♭の調は songShift で flat: true になる主音）
 const KEY_NAME = { 0: 'C', 1: 'Db', 2: 'D', 3: 'Eb', 4: 'E', 5: 'F', 6: 'F#', 7: 'G', 8: 'Ab', 9: 'A', 10: 'Bb', 11: 'B' };
 const KEY_ACCS = { 0: 0, 1: 5, 2: 2, 3: 3, 4: 4, 5: 1, 6: 6, 7: 1, 8: 4, 9: 3, 10: 2, 11: 5 };
+// いま描いてある曲の楽譜の、拍と位置の対応。songBeat が数のあいだは、描き直してもその拍の位置を保つ
+let songGeom = null;
+let songBeat = null;
+const placeSong = (beat, showLine = true) => {
+  songBeat = beat;
+  const g = songGeom;
+  if (!g || !g.line.isConnected) return;
+  g.line.hidden = !showLine;
+  g.line.style.left = `${Flow.xAtBeat(g.linePts, beat)}px`;
+  Follow.scrollTo($('sheetBox'), Flow.xAtBeat(g.flowPts, beat));
+};
+const unplaceSong = () => { songBeat = null; if (songGeom) songGeom.line.hidden = true; };
 // 曲のフレーズを、小節ごとの五線で書く。status / cur はフレーズの中の音符の通し番号
 const renderSong = (song, bars, sh, { status = [], cur = -1 } = {}) => {
   const el = $('score');
@@ -1539,6 +1553,10 @@ const renderSong = (song, bars, sh, { status = [], cur = -1 } = {}) => {
   const inKey = (m) => [0, 2, 4, 5, 7, 9, 11].includes((((m - keyPc) % 12) + 12) % 12);
   let x = 10;
   let idx = 0;
+  let at = 0; // 描きはじめからの拍
+  const linePts = [];
+  const flowPts = [];
+  let lineY = [0, 0];
   bars.forEach((bar, k) => {
     const stave = new VF.Stave(x, 28, widths[k]);
     if (k === 0) {
@@ -1598,6 +1616,9 @@ const renderSong = (song, bars, sh, { status = [], cur = -1 } = {}) => {
     });
     voice.draw(ctx, stave);
     beams.forEach((b) => b.setContext(ctx).draw());
+    lineY = [top, hgt];
+    flowPts.push([at, k ? x - widths[k] : stave.getNoteStartX()]);
+    vn.forEach((n, j) => { linePts.push([at, n.getAbsoluteX() + 6]); at += bar[j].beats; });
     // 歌詞は、五線の下の決まった高さに1本の線のように並べる（音符の真下に中央そろえ。前の言葉と重なるときは右へずらす）
     if (words.length) {
       const y = stave.getYForLine(4) + 62;
@@ -1620,7 +1641,18 @@ const renderSong = (song, bars, sh, { status = [], cur = -1 } = {}) => {
   });
   const svg = el.querySelector('svg');
   if (svg) { svg.setAttribute('viewBox', `0 0 ${w} ${H}`); svg.removeAttribute('width'); svg.removeAttribute('height'); svg.style.width = `${w}px`; }
-  // いま歌う音が見えるように横にずらす
+  linePts.push([at, x - 4]);
+  flowPts.push([at, x]);
+  const line = document.createElement('div');
+  line.className = 'fl-line';
+  line.hidden = true;
+  line.style.top = `${lineY[0]}px`;
+  line.style.height = `${lineY[1]}px`;
+  el.append(line);
+  songGeom = { linePts: Flow.smoothPts(linePts), flowPts, line, beats: at };
+  // 鳴っている・歌っている位置を追っているあいだは、その位置のまま
+  if (songBeat !== null) { placeSong(songBeat); return; }
+  // いま歌う音が見えるように横にずらす（1音ずつ待つ練習）
   const box = $('sheetBox');
   if (cur >= 0 && box.scrollWidth > box.clientWidth) {
     let n = 0;
@@ -1976,6 +2008,22 @@ const singLoop = () => {
   };
   sing.raf = requestAnimationFrame(step);
 };
+// 元の曲に合わせて楽譜を流す（曲の頭から、楽譜のある所まで。無料版は続きの楽譜がないので、そこで止まる）
+const followMixer = () => {
+  const { mx } = songMixer;
+  const s = stageOf()?.song;
+  if (mode !== 'song' || !s?.stems) return;
+  const beatNow = () => Math.max(0, (mx.position - mx.outLatency - s.stems.bar1) / s.stems.spb);
+  unplaceSong();
+  renderSong(s, songNotes(s, [0, Math.max(...s.phrases.map((p) => p[1]))]), songShift(s));
+  const g = songGeom;
+  Follow.start(() => (mx.playing && !run && songGeom === g ? beatNow() : null), (b) => placeSong(b, b < g.beats), (last) => {
+    unplaceSong();
+    if (run || Demo.active || view !== 'play' || mode !== 'song' || stageOf().song !== s) return;
+    // 一時停止ならその場所のまま。停止・終わりなら、最初のフレーズの表示に戻す
+    if (last === null || Math.abs(beatNow() - last) > 1) renderSong(s, songNotes(s, s.phrases[0]), songShift(s));
+  });
+};
 // ミキサーの再生・停止に合わせる（ミキサーの ▶ で始めたときも、マイクがオンなら判定する）
 function singState(playing) {
   if (playing) {
@@ -1985,6 +2033,7 @@ function singState(playing) {
     }
     sing.playing = true;
     singLoop();
+    followMixer();
   } else {
     sing.playing = false;
     singFinish();
@@ -2562,12 +2611,19 @@ const playDemo = () => {
   const t = phraseTonic(spec.deg, null);
   ensureAudio();
   const beat = 60 / S().bpm;
-  playDemoNotes(spec.deg.map((d, i) => ({ midi: t + d, at: i * beat, dur: beat * 0.92 })), spec.deg.length * beat);
+  const h = playDemoNotes(spec.deg.map((d, i) => ({ midi: t + d, at: i * beat, dur: beat * 0.92 })), spec.deg.length * beat);
+  if (st !== spec) return; // 楽譜を出していないステージ
+  // 鳴っている音を楽譜で光らせる
+  const notes = spec.deg.map((d) => ({ midi: t + d, flat: [5, 10].includes(t % 12) }));
+  let shown = -1;
+  Follow.demo(h, (sec) => {
+    const i = Math.min(notes.length - 1, Math.floor(sec / beat + 0.02));
+    if (i !== shown) { shown = i; renderNotes(notes, { dur: 'q', cur: i }); }
+  }, () => { if (!run && view === 'play' && stageOf() === st) renderNotes(notes, { dur: 'q' }); });
 };
 // お手本の音の列を鳴らす。一時停止・停止できるように、demo.js でお手本だけの GainNode を通す
 // notes: [{ midi, at: お手本の頭からの秒, dur }]、len: お手本の長さ（秒）
-const playDemoNotes = (notes, len) => {
-  Demo.play($('demoBtn'), {
+const playDemoNotes = (notes, len) => Demo.play($('demoBtn'), {
     ctx: actx, out: master, len,
     schedule: (bus, start, from) => {
       notes.forEach((n) => {
@@ -2578,7 +2634,6 @@ const playDemoNotes = (notes, len) => {
     // 止めたら、声を測らない時間も終わりにする
     onEnd: () => { muteUntil = Math.min(muteUntil, performance.now() + 220); },
   });
-};
 
 // ---- 練習モード（速さ・フレーズの繰り返し・1音ずつ合わせるまで待つ）と、声の出だしの帯 ----
 const vocalPractice = () => ({ speed: 100, loop: false, from: 0, to: 0, wait: false, ...(S().practice || {}) });
@@ -2662,6 +2717,18 @@ const startSong = () => {
   setRunningUI(true);
   beginSongPhrase();
 };
+// フレーズのお手本（from から）と、カウントのあとの歌う時間に合わせて楽譜を流す
+const followPhrase = (q, from, beatMs, beats) => Follow.start(() => {
+  if (!run || run.q !== q || q.done) return null;
+  const now = performance.now();
+  const heard = (now - from) / beatMs;
+  if (heard < beats) return Math.max(0, heard);
+  if (q.wait) return null; // 1音ずつ待つ練習は、音ごとに動く
+  return q.noteTimes ? Math.max(0, (now - q.noteTimes[0]) / beatMs) : 0;
+}, (b) => placeSong(b), () => {
+  unplaceSong();
+  if (run && run.q === q && q.wait && !q.done) $('sheetBox').scrollTo({ left: 0, behavior: 'instant' });
+});
 const beginSongPhrase = () => {
   if (!run) return;
   const s = run.song;
@@ -2684,6 +2751,7 @@ const beginSongPhrase = () => {
   ensureAudio();
   const beat = beatMs / 1000;
   let t = actx.currentTime + 0.1;
+  followPhrase(q, performance.now() + 100, beatMs, flat.reduce((a, n) => a + n.beats, 0));
   flat.forEach((n, k) => {
     if (q.notes[k] != null) tone(q.notes[k], t, n.beats * beat * 0.92);
     t += n.beats * beat;
@@ -2759,6 +2827,7 @@ const evalSongPhrase = () => {
   const hits = counted.filter((s) => s === 'ok').length;
   const rate = counted.length ? hits / counted.length : 1;
   run.scores.push(rate);
+  unplaceSong();
   if (!run.practice) recordItem('song', `${run.song.id}:${run.i}`, rate >= 0.8, 0);
   renderSong(run.song, q.bars, run.sh, { status: q.status });
   const ons = onsetsOf(q);
@@ -2889,7 +2958,11 @@ const playSongDemo = () => {
     t += n.beats * beat;
   });
   pauseSongMixer();
-  playDemoNotes(notes, t);
+  const h = playDemoNotes(notes, t);
+  const bars = songNotes(s, s.phrases[0]);
+  unplaceSong();
+  renderSong(s, bars, sh);
+  Follow.demo(h, (sec) => placeSong(sec / beat), () => { unplaceSong(); if (!run && view === 'play' && mode === 'song' && stageOf().song === s) renderSong(s, bars, sh); });
 };
 
 // ---- 開始・停止 ----
@@ -2919,6 +2992,7 @@ const stopRun = (showIdle = true) => {
   if (showIdle && run && run.kind === 'song' && run.loop && run.scores.length) { clearTimers(); finishSong(); return; }
   clearTimers();
   Demo.stop(); // お手本も止める（練習を始める・ステージや画面を変えるとき）
+  unplaceSong();
   const wasFree = run && !run.assess && run.stage === FREE && run.kind === 'flash' && run.results.length;
   if (run?.assess) $('assessBanner').hidden = true;
   const r = run;
