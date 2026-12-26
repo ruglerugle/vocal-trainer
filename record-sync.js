@@ -4,6 +4,8 @@
 // ほかのファイルの定数には頼らない（index.html の saveStore から scheduleRecordPush を呼ぶ）
 const RECORD_STORE_KEY = 'vocalTrainer_v1';
 const RELOAD_FLAG = 'vocalTrainer_recordReloaded';
+// 「成績の記録を消す」を押した時刻（消していなければ 0）
+const resetAtOf = (r) => (typeof r.resetAt === 'number' ? r.resetAt : 0);
 
 const readLocalRecord = () => {
   try {
@@ -29,12 +31,16 @@ const syncRecord = async ({ reloadOnChange = false } = {}) => {
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error || `記録を合わせられませんでした（${res.status}）`);
   if (!data.changed) return 'synced';
+  // 返事を待つ間にこの端末で成績を消していたら、消す前の記録で上書きしない（次に送るときに合わせる）
+  if (resetAtOf(readLocalRecord()) > resetAtOf(data.value)) return 'synced';
   try {
     localStorage.setItem(RECORD_STORE_KEY, JSON.stringify(data.value));
   } catch (e) {
     console.warn('合わせた記録を保存できませんでした', e);
     return 'synced';
   }
+  // ほかの端末で成績を消していたら、開いている画面の成績も空にする（古い成績をまた書かないように）
+  if (resetAtOf(data.value) > resetAtOf(local)) applyRecordReset(data.value);
   // 画面は開いたときの記録で動いているので、1回だけ読み直す（読み直しが続かないよう印を付ける）
   if (reloadOnChange && !sessionStorage.getItem(RELOAD_FLAG)) {
     sessionStorage.setItem(RELOAD_FLAG, '1');

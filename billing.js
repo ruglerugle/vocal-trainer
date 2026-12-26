@@ -86,6 +86,8 @@ const refreshAccount = async () => {
   refreshScreens();
   // ログインしていれば、ほかの端末の記録と合わせる（変わっていたら1回だけ読み直す）
   if (account.signedIn) await syncRecord({ reloadOnChange: true });
+  // 次に別の会員がこの端末でログインしても、その人の成績を消さないように
+  else forgetRecordReset();
 };
 
 // 有料版の人は、曲の道を完全版のメロディに差し替える
@@ -420,6 +422,8 @@ const onPlanButton = async (what) => {
     else if (what === 'security') await openSecurity();
     else if (what === 'portal') location.href = (await apiPost('/api/portal')).url;
     else if (what === 'logout') {
+      // 送っていない記録（成績を消したことも）を送ってからログアウトする
+      if (recordSignedIn) await syncRecord().catch((e) => console.warn('記録を送れませんでした', e));
       await apiPost('/api/logout');
       location.reload();
     }
