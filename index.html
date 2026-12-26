@@ -878,8 +878,8 @@ body:not([data-mode="song"]) #score svg { max-height: 28vh; max-height: 28dvh; m
 <script src="songs.js?v=14"></script>
 <script src="timing.js?v=2"></script>
 <script src="assess.js?v=1"></script>
-<script src="record-sync.js?v=1"></script>
-<script src="billing.js?v=10"></script>
+<script src="record-sync.js?v=2"></script>
+<script src="billing.js?v=11"></script>
 <script src="studio.js?v=1"></script>
 <script src="mixer.js?v=5"></script>
 <script src="demo.js?v=2"></script>
@@ -906,7 +906,8 @@ const loadStore = () => {
   const base = defaultStore();
   try {
     const raw = localStorage.getItem(STORE_KEY);
-    if (!raw) return base;
+    // since：この時刻より前の成績は入っていない、という印（ほかの端末で成績を消したあとに始めた記録を、同期で捨てないため）
+    if (!raw) return { ...base, since: Date.now() };
     const d = JSON.parse(raw);
     return {
       ...base, ...d,
@@ -926,6 +927,19 @@ const saveStore = () => {
   try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); }
   catch (e) { console.warn('記録を保存できませんでした', e); }
   scheduleRecordPush();
+};
+// ほかの端末で「成績の記録を消す」を押していたら、この画面の成績も合わせる（record-sync.js から呼ぶ）
+const applyRecordReset = (v) => {
+  const base = defaultStore();
+  store = { ...store, best: v.best || {}, stats: v.stats || {}, total: { ...base.total, ...v.total }, daily: { ...base.daily, ...v.daily }, resetAt: v.resetAt, since: v.since };
+  renderHome();
+  renderStats();
+};
+// 成績を消した印は、消したときの会員のもの。ログインしていないとわかったら外す（since は残すので、同じ会員に戻っても古い成績は混ざらない）
+const forgetRecordReset = () => {
+  if (!store.resetAt) return;
+  delete store.resetAt;
+  saveStore();
 };
 const S = () => store.settings;
 
@@ -3222,9 +3236,14 @@ const bindSettings = () => {
   on('goalSel', 'change', (t) => { st.goal = Number(t.value) || 30; renderHome(); });
   on('volInput', 'input', (t) => { st.vol = Number(t.value); if (master) master.gain.value = st.vol; });
   $('resetBtn').addEventListener('click', () => {
-    if (!confirm('成績の記録（★・合わせた割合・続けた日数）を消します。設定と声域は残ります。よろしいですか？')) return;
-    const keep = store.settings;
-    store = { ...defaultStore(), settings: keep };
+    // ログイン中は、アカウントに保存した成績も消す。ログインしていないときに消しても、アカウントの成績には触らない
+    const synced = recordSignedIn;
+    if (!confirm(`成績の記録（★・合わせた割合・続けた日数）を消します。${synced ? 'アカウントに保存した成績と、同じアカウントで使っているほかの端末の成績も消え、元に戻せません。' : ''}設定と声域は残ります。よろしいですか？`)) return;
+    const { settings, resetAt = 0 } = store;
+    const now = Math.max(Date.now(), resetAt + 1);
+    store = { ...defaultStore(), settings, since: now };
+    if (synced) store.resetAt = now;
+    else if (resetAt) store.resetAt = resetAt;
     saveStore();
     renderHome();
     renderStats();

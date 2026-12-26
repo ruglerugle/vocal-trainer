@@ -53,7 +53,7 @@ const makeApp = async () => {
     navigator: { credentials: { create: async () => ({}), get: async () => ({}) } }, PublicKeyCredential: class {}, alert: (m) => assert.fail(m), confirm: () => true,
     toast: noop, setFeedback: noop, addEventListener: noop,
     // アプリ本体の部品（サイトによって使うものが違う）
-    hasLocked: () => false, refreshScreens: noop, renderHome: noop, syncRecord: async () => {}, SONGS: [], STAGES: {}, view: '',
+    hasLocked: () => false, refreshScreens: noop, renderHome: noop, syncRecord: async () => {}, recordSignedIn: false, forgetRecordReset: noop, SONGS: [], STAGES: {}, view: '',
   });
   ctx.window = ctx;
   // パスキーのデータの変換と、料金欄の描画は、このテストの対象外
